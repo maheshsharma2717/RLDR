@@ -1,14 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getLeads } from '@/lib/dynamodb';
+import { verifyToken } from '@/lib/verifyToken';
 
 export async function GET(request: NextRequest) {
+  const auth = request.headers.get('authorization') || '';
+  const token = auth.replace(/^Bearer\s+/i, '');
+  const user = verifyToken(token);
+
+  if (!user) {
+    return NextResponse.json(
+      { error: 'Unauthorized - Invalid or missing token' },
+      { status: 401 }
+    );
+  }
+
   const url = new URL(request.url);
   const from = url.searchParams.get('from') || '2025-01-01';
   const to = url.searchParams.get('to') || '2025-12-31';
   const campaign = url.searchParams.get('campaign') || '';
   const pageSize = Number(url.searchParams.get('pageSize')) || 10;
 
-  // lastEvaluatedKey could be a JSON string in query param - parse it if exists
   const lastEvaluatedKeyParam = url.searchParams.get('lastEvaluatedKey');
   let lastEvaluatedKey;
   if (lastEvaluatedKeyParam) {
@@ -19,7 +30,6 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Call getLeads with parameters for filtering and pagination
   const leads = await getLeads(from, to, campaign, pageSize, lastEvaluatedKey);
 
   return NextResponse.json({
