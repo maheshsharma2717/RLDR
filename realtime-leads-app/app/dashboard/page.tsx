@@ -87,64 +87,52 @@ export default function Dashboard() {
     setFilters((prev) => ({ ...prev, campaign: selected }));
   }
 
-  function logout() {
-    localStorage.removeItem('token');
-    router.push('/');
-  }
-
   return (
-    <main className="p-6 bg-gray-50 min-h-screen">
+    <div className='mx-auto'>
+
       <div className="flex justify-between items-start mb-6">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-800">Lead Dashboard</h1>
-          <p className="text-gray-500 text-sm">View and filter all campaign leads</p>
+          <h1 className="text-3xl font-bold text-gray-900">Lead Dashboard</h1>
+          <p className="text-gray-500 text-sm mt-1">View and filter all campaign leads</p>
         </div>
-        <div className="flex gap-3">
-          <button
-            onClick={() => fetchLeads(false)}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"
-          >
-            Refresh
-          </button>
-          <button
-            onClick={logout}
-            className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition"
-          >
-            Logout
-          </button>
-        </div>
+        <button
+          onClick={() => fetchLeads(false)}
+          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-medium"
+        >
+          Refresh
+        </button>
       </div>
 
-      <section className="mb-6 bg-white shadow-sm rounded-xl p-6 border border-gray-200">
-        <h2 className="text-lg font-medium text-gray-700 mb-4">Filters</h2>
+      <section className="mb-6 bg-white rounded-lg shadow-md p-6 border border-gray-200">
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Filters</h2>
 
-        <div className="flex ">
-          <div className="flex mx-3 flex-col">
-            <label className="text-sm font-medium text-gray-600 mb-1">From</label>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">From</label>
             <input
               type="datetime-local"
               value={filters.from}
               onChange={(e) => setFilters((f) => ({ ...f, from: e.target.value }))}
-              className="border border-gray-300 w-full rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
 
-          <div className="flex mx-3 flex-col">
-            <label className="text-sm font-medium text-gray-600 mb-1">To</label>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">To</label>
             <input
               type="datetime-local"
               value={filters.to}
               onChange={(e) => setFilters((f) => ({ ...f, to: e.target.value }))}
-              className="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
 
-          <div className="flex mx-3 flex-col">
-            <label className="text-sm font-medium text-gray-600 mb-1">Campaign</label>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Campaign</label>
             <select
               value={filters.campaign[0] ?? ''}
               onChange={handleCampaignChange}
-              className="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
               <option value="">All campaigns</option>
               <option value="campaign1">Campaign 1</option>
@@ -154,42 +142,47 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <section className="bg-white shadow-sm rounded-xl border border-gray-200 p-6">
+      <section className="bg-white rounded-lg shadow-md border border-gray-200 p-6">
         {error && (
-          <p className="text-red-600 mb-3 font-medium">⚠ Error: {error}</p>
+          <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-lg mb-4">
+            <p className="text-red-700 font-medium">⚠ Error: {error}</p>
+          </div>
         )}
 
-        {loading && <p className="text-gray-600">Loading...</p>}
+        {loading && (
+          <div className="text-center py-8">
+            <p className="text-gray-600">Loading leads...</p>
+          </div>
+        )}
 
         {!loading && leads.length === 0 && (
-          <p className="text-gray-500">No leads found.</p>
+          <div className="text-center py-8">
+            <p className="text-gray-500">No leads found.</p>
+          </div>
         )}
 
         {leads.length > 0 && (
-          <div className="overflow-auto">
-            <table className="min-w-full border border-gray-200 rounded-lg">
-              <thead className="bg-gray-100 sticky top-0">
+          <div className="overflow-x-auto">
+            <table className="min-w-full">
+              <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
-                  <th className="px-4 py-2 text-left text-gray-700 font-semibold border">Lead ID</th>
-                  <th className="px-4 py-2 text-left text-gray-700 font-semibold border">LB Lead ID</th>
-                  <th className="px-4 py-2 text-left text-gray-700 font-semibold border">Created Date</th>
-                  <th className="px-4 py-2 text-left text-gray-700 font-semibold border">Campaign</th>
-                  <th className="px-4 py-2 text-left text-gray-700 font-semibold border">Disposition</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Lead ID</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">LB Lead ID</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Created Date</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Campaign</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Disposition</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-gray-200">
                 {leads.map((lead) => (
-                  <tr
-                    key={lead.lead_id}
-                    className="hover:bg-gray-50 transition"
-                  >
-                    <td className="px-4 py-2 border">{lead.lead_id}</td>
-                    <td className="px-4 py-2 border">{lead.lb_lead_id ?? "-"}</td>
-                    <td className="px-4 py-2 border">
+                  <tr key={lead.lead_id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-6 py-4 text-sm text-gray-900">{lead.lead_id}</td>
+                    <td className="px-6 py-4 text-sm text-gray-600">{lead.lb_lead_id ?? "-"}</td>
+                    <td className="px-6 py-4 text-sm text-gray-600">
                       {new Date(lead.created_at_iso).toLocaleString()}
                     </td>
-                    <td className="px-4 py-2 border">{lead.campaign}</td>
-                    <td className="px-4 py-2 border">
+                    <td className="px-6 py-4 text-sm text-gray-900 font-medium">{lead.campaign}</td>
+                    <td className="px-6 py-4 text-sm text-gray-600">
                       {lead.current_disposition ?? "-"}
                     </td>
                   </tr>
@@ -200,15 +193,17 @@ export default function Dashboard() {
         )}
 
         {!loading && lastKey && (
-          <button
-            onClick={() => fetchLeads(true)}
-            disabled={loading}
-            className="mt-4 px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
-          >
-            Load More
-          </button>
+          <div className="mt-6 text-center">
+            <button
+              onClick={() => fetchLeads(true)}
+              disabled={loading}
+              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50 font-medium"
+            >
+              Load More
+            </button>
+          </div>
         )}
       </section>
-    </main>
+    </div>
   );
 }

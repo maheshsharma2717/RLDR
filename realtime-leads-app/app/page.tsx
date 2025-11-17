@@ -30,6 +30,7 @@ export default function LoginPage() {
 
       if (body?.token) {
         localStorage.setItem("token", body.token);
+        localStorage.setItem("username",username)
         router.push("/dashboard");
       } else {
         setError("No token returned from server");
