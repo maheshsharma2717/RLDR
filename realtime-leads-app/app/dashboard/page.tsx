@@ -147,7 +147,7 @@ export default function Dashboard() {
               className="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">All campaigns</option>
-              <option value="campaign1">Campaign 1</option>
+              <option value="wills-alpha">Campaign 1</option>
               <option value="campaign2">Campaign 2</option>
             </select>
           </div>
@@ -180,7 +180,7 @@ export default function Dashboard() {
               <tbody>
                 {leads.map((lead) => (
                   <tr
-                    key={lead.lead_id}
+                    key={leads.indexOf(lead)}
                     className="hover:bg-gray-50 transition"
                   >
                     <td className="px-4 py-2 border">{lead.lead_id}</td>

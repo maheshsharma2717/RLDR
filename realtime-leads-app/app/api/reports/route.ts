@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getLeads } from '@/lib/dynamodb';
+import { getAllLeadsScan, getLeads } from '@/lib/dynamodb';
 import { verifyToken } from '@/lib/verifyToken';
+import { unmarshall } from '@aws-sdk/util-dynamodb';
 
 export async function GET(request: NextRequest) {
   const auth = request.headers.get('authorization') || '';
@@ -30,11 +31,12 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const leads = await getLeads(from, to, campaign, pageSize, lastEvaluatedKey);
-
+  //const leads = await getLeads(from, campaign, pageSize, lastEvaluatedKey);
+const leads= await getAllLeadsScan()
+const cleanItems = leads.items?.map(item => unmarshall(item));
   return NextResponse.json({
-    items: leads.items,
-    lastEvaluatedKey: leads.lastEvaluatedKey,
-    totalCount: leads.items.length,
+    items: cleanItems,
+     lastEvaluatedKey: leads.lastEvaluatedKey,
+  totalCount: cleanItems?.length,
   });
 }
