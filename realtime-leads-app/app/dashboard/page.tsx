@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Lead = {
   lead_id: string;
@@ -25,53 +25,63 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null);
   const [lastKey, setLastKey] = useState<string | null>(null);
   const [filters, setFilters] = useState<FilterState>({
-    from: new Date().toISOString().slice(0, 10) + 'T00:00:00',
-    to: new Date().toISOString().slice(0, 10) + 'T23:59:59',
+    from: new Date().toISOString().slice(0, 10) + "T00:00:00",
+    to: new Date().toISOString().slice(0, 10) + "T23:59:59",
     campaign: [],
     params: [],
   });
   const pageSize = 50;
 
-  // Ensure user is authenticated on mount
-  useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    if (!token) {
-      router.push('/');
-    }
-  }, [router]);
+  // // Ensure user is authenticated on mount
+  // useEffect(() => {
+  //   const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  //   if (!token) {
+  //     router.push('/');
+  //   }
+  // }, [router]);
 
   async function fetchLeads(append = false) {
     setLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
-      const url = new URL('/api/reports', window.location.origin);
-      url.searchParams.append('pageSize', pageSize.toString());
-      url.searchParams.append('from', filters.from);
-      url.searchParams.append('to', filters.to);
-      if (filters.campaign.length) url.searchParams.append('campaign', filters.campaign.join(','));
-      if (filters.params.length) url.searchParams.append('params', filters.params.join(','));
-      if (lastKey) url.searchParams.append('lastKey', lastKey);
+      const url = new URL("/api/reports", window.location.origin);
+      url.searchParams.append("pageSize", pageSize.toString());
+      url.searchParams.append("from", filters.from);
+      url.searchParams.append("to", filters.to);
+      if (filters.campaign.length)
+        url.searchParams.append("campaign", filters.campaign.join(","));
+      if (filters.params.length)
+        url.searchParams.append("params", filters.params.join(","));
+      if (lastKey) url.searchParams.append("lastKey", lastKey);
+      
+   const tokenRaw = localStorage.getItem("token");
+      const token = tokenRaw ? tokenRaw.replace(/^"|"$/g, "") : null; // remove surrounding quotes if any
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
 
       const res = await fetch(url.toString(), {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        headers: Object.keys(headers).length ? headers : undefined,
       });
 
       if (!res.ok) {
         if (res.status === 401) {
-          localStorage.removeItem('token');
-          router.push('/');
+          
+          localStorage.removeItem("token");
+          router.push("/");
           return;
         }
-        throw new Error('Failed to fetch leads');
+        throw new Error("Failed to fetch leads");
       }
 
-      const data = (await res.json()) as { items: Lead[]; lastEvaluatedKey?: string };
+      const data = (await res.json()) as {
+        items: Lead[];
+        lastEvaluatedKey?: string;
+      };
       setLeads((prev) => (append ? [...prev, ...data.items] : data.items));
       setLastKey(data.lastEvaluatedKey ?? null);
     } catch (err: unknown) {
       if (err instanceof Error) setError(err.message);
-      else setError('Unknown error occurred');
+      else setError("Unknown error occurred");
     } finally {
       setLoading(false);
     }
@@ -83,17 +93,21 @@ export default function Dashboard() {
   }, [filters]);
 
   function handleCampaignChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    const selected = Array.from(e.target.selectedOptions, (option) => option.value);
+    const selected = Array.from(
+      e.target.selectedOptions,
+      (option) => option.value
+    );
     setFilters((prev) => ({ ...prev, campaign: selected }));
   }
 
   return (
-    <div className='mx-auto'>
-
+    <div className="mx-auto">
       <div className="flex justify-between items-start mb-6">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Lead Dashboard</h1>
-          <p className="text-gray-500 text-sm mt-1">View and filter all campaign leads</p>
+          <p className="text-gray-500 text-sm mt-1">
+            View and filter all campaign leads
+          </p>
         </div>
         <button
           onClick={() => fetchLeads(false)}
@@ -108,34 +122,44 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">From</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              From
+            </label>
             <input
               type="datetime-local"
               value={filters.from}
-              onChange={(e) => setFilters((f) => ({ ...f, from: e.target.value }))}
+              onChange={(e) =>
+                setFilters((f) => ({ ...f, from: e.target.value }))
+              }
               className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">To</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              To
+            </label>
             <input
               type="datetime-local"
               value={filters.to}
-              onChange={(e) => setFilters((f) => ({ ...f, to: e.target.value }))}
+              onChange={(e) =>
+                setFilters((f) => ({ ...f, to: e.target.value }))
+              }
               className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Campaign</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Campaign
+            </label>
             <select
-              value={filters.campaign[0] ?? ''}
+              value={filters.campaign[0] ?? ""}
               onChange={handleCampaignChange}
               className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
               <option value="">All campaigns</option>
-              <option value="wills-alpha">Campaign 1</option>
+              <option value="Google_Wills_UK_Alpha">Campaign 1</option>
               <option value="campaign2">Campaign 2</option>
             </select>
           </div>
@@ -166,11 +190,21 @@ export default function Dashboard() {
             <table className="min-w-full">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Lead ID</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">LB Lead ID</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Created Date</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Campaign</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">Disposition</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">
+                    Lead ID
+                  </th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">
+                    LB Lead ID
+                  </th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">
+                    Created Date
+                  </th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">
+                    Campaign
+                  </th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">
+                    Disposition
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -180,11 +214,15 @@ export default function Dashboard() {
                     className="hover:bg-gray-50 transition"
                   >
                     <td className="px-4 py-2 border">{lead.lead_id}</td>
-                    <td className="px-4 py-2 border">{lead.lb_lead_id ?? "-"}</td>
+                    <td className="px-4 py-2 border">
+                      {lead.lb_lead_id ?? "-"}
+                    </td>
                     <td className="px-4 py-2 border">
                       {new Date(lead.created_at_iso).toLocaleString()}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-900 font-medium">{lead.campaign}</td>
+                    <td className="px-6 py-4 text-sm text-gray-900 font-medium">
+                      {lead.campaign}
+                    </td>
                     <td className="px-6 py-4 text-sm text-gray-600">
                       {lead.current_disposition ?? "-"}
                     </td>

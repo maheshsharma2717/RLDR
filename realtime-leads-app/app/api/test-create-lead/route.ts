@@ -5,7 +5,7 @@ import { POST as createLeadHandler } from "@/app/api/leads/route";
 export async function GET() {
   const mockPayload = {
     campid: "WILLS--ESTATE-PLANN",
-    sid: "8574363",
+    sid: "412706637",
     email: "clairetest@gmail.com",
     firstname: "David",
     lastname: "test",

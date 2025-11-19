@@ -4,9 +4,8 @@ import { ReactNode } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
 
 const dashboardSidebarItems = [
-  { label: 'Dashboard', href: '/dashboard', icon: '📊' },
-//   { label: 'Reports', href: '/dashboard/reports', icon: '📈' },
-  { label: 'Manage Users', href: '/dashboard/users', icon: '👥' },
+  { label: 'Dashboard', href: '/dashboard', icon: '📊',accessLevel:"user" },
+  { label: 'Manage Users', href: '/dashboard/users', icon: '👥',accessLevel:"admin" },
 ];
 
 export default function DashboardLayoutWrapper({ children }: { children: ReactNode }) {

@@ -3,17 +3,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { putUser, getAllUsers } from '@/lib/dynamodb';
 import { hashPassword } from '@/lib/auth';
+import { randomUUID } from "crypto";
 
 export async function POST(request: NextRequest) {
   const payload = await request.json();
 
-  // Hash the password from payload
+  const userid = randomUUID();
   const password_hash = await hashPassword(payload.password);
+    payload.userId = userid;
 
-  // Save user with hashed password to DynamoDB
   await putUser({ ...payload, password_hash });
 
-  return NextResponse.json({ message: 'User created successfully' }, { status: 201 });
+  return NextResponse.json({ message: "User created successfully", userid }, { status: 201 });
 }
 
 export async function GET() {

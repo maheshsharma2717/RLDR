@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 interface User {
-  user_id: string;
+  userId: string;
   username: string;
   role: 'admin' | 'user';
 }
@@ -207,7 +207,7 @@ export default function AdminUsers() {
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {filteredUsers.map((user) => (
-                  <tr key={user.user_id} className="hover:bg-gray-50 transition-colors">
+                  <tr key={user.userId} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 text-sm text-gray-900 font-medium">{user.username}</td>
                     <td className="px-6 py-4 text-sm">
                       <span
@@ -220,7 +220,7 @@ export default function AdminUsers() {
                         {user.role === 'admin' ? '🔐 Admin' : '👤 User'}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">{user.user_id}</td>
+                    <td className="px-6 py-4 text-sm text-gray-600">{user.userId}</td>
                   </tr>
                 ))}
               </tbody>

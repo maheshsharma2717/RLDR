@@ -6,7 +6,7 @@ import Sidebar from './Sidebar';
 
 interface DashboardLayoutProps {
   children: ReactNode;
-  sidebarItems: Array<{ label: string; href: string; icon: string }>;
+  sidebarItems: Array<{ label: string; href: string; icon: string,accessLevel:string }>;
 }
 
 export default function DashboardLayout({ children, sidebarItems }: DashboardLayoutProps) {

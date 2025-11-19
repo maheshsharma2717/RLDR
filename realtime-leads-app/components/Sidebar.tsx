@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 
 interface SidebarItem {
   label: string;
   href: string;
   icon: string;
+  accessLevel: string;
 }
 
 interface SidebarProps {
@@ -14,9 +16,35 @@ interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
+async function checkAceess(accessLevel: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/check-access?role=${accessLevel}`, {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+      },
+    });
+    const data = await res.json();
+    return data.access;
+  } catch (err) {
+    console.error(err);
+    return false;
+  }
+}
 export default function Sidebar({ items, isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
+const [allowedItems, setAllowedItems] = useState<typeof items>([]);
+
+useEffect(() => {
+  async function filterItems() {
+    const filtered = [];
+    for (const item of items) {
+      if (await checkAceess(item.accessLevel)) filtered.push(item);
+    }
+    setAllowedItems(filtered);
+  }
+  filterItems();
+}, [items]);
+
 
   return (
     <>
@@ -35,7 +63,8 @@ export default function Sidebar({ items, isOpen, onClose }: SidebarProps) {
         } lg:translate-x-0 fixed lg:static top-16 left-0 h-[calc(100vh-4rem)] w-64 bg-gray-100 text-black  shadow-lg transition-transform duration-300 z-30 overflow-y-auto`}
       >
         <nav className="p-4 space-y-2">
-          {items.map((item) => {
+
+          {allowedItems.map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link

@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { AttributeValue, DynamoDBClient, PutItemCommand, QueryCommand, ScanCommand, UpdateItemCommand } from "@aws-sdk/client-dynamodb";
 import { marshall, unmarshall } from "@aws-sdk/util-dynamodb";
-import { DynamoDBDocumentClient, QueryCommandInput } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, QueryCommandInput, ScanCommandInput } from "@aws-sdk/lib-dynamodb";
 const ddbClient = new DynamoDBClient({
   region: process.env.AWS_REGION,
   credentials: {
@@ -68,77 +68,97 @@ export async function putUser(user: Record<string, unknown>) {
 }
 
 
-export async function getAllLeadsScan() {
-  const command = new ScanCommand({
+export async function getAllLeadsScan( 
+   from: string,
+   to: string,
+  campaign?: string,
+  pageSize: number = 50,) {
+  const filterExpressions = [];
+  const expressionValues :Record<string, AttributeValue>= {};
+
+  // Date filters (assuming you stored date as a string: "2025-01-15")
+  if (from) {
+    filterExpressions.push("created_at_iso >= :from");
+    expressionValues[":from"] = { S: from };
+  }
+
+  if (to) {
+    filterExpressions.push("created_at_iso <= :to");
+    expressionValues[":to"] = { S: to };
+  }
+
+  // Campaign filter
+  if (campaign && campaign.trim() !== "") {
+    filterExpressions.push("campaign = :campaign");
+    expressionValues[":campaign"] = { S: campaign };
+  }
+
+  const commandParams:  ScanCommandInput = {
     TableName: "Leads",
-  });
+    Limit: pageSize,
+  };
+
+  if (filterExpressions.length > 0) {
+    commandParams.FilterExpression = filterExpressions.join(" AND ");
+    commandParams.ExpressionAttributeValues = expressionValues;
+  }
+
+  const command = new ScanCommand(commandParams);
 
   try {
     const response = await client.send(command);
-    // response.Items contains all items in the table
-    console.log(response.Items)
-    return  { items:response.Items, lastEvaluatedKey: response.LastEvaluatedKey };
+
+    return {
+      items: response.Items,
+      lastEvaluatedKey: response.LastEvaluatedKey,
+    };
   } catch (err) {
     console.error("Error scanning leads:", err);
     throw err;
   }
 }
 
+
 export async function getLeads(
   from: string,
+  to: string,
   campaign?: string,
   pageSize: number = 50,
   lastEvaluatedKey?: Record<string, AttributeValue>
 ) {
-  const partitionKey = `date#${from.slice(0, 10).replace(/-/g, "")}`;
-
-  const expressionValues: Record<string, AttributeValue> = {
-    ":gsi1_pk": { S: partitionKey },
-  };
-
-  let filterExpression: string | undefined;
-  let expressionAttributeNames: Record<string, string> | undefined;
-
-  if (campaign && campaign.trim() !== "") {
-    // Detect type dynamically is tricky in DynamoDB query, so we apply both options:
-    // 1. Map type (preferred)
-    filterExpression = "#p.#c = :campaign";
-    expressionAttributeNames = { "#p": "params_json", "#c": "utm_campaign" };
-    expressionValues[":campaign"] = { S: campaign };
-
-    // NOTE: if params_json is a string, you can override with:
-    // filterExpression = "contains(#p, :campaign)";
-    // expressionAttributeNames = { "#p": "params_json" };
-    // expressionValues[":campaign"] = { S: campaign };
-  }
+ const gsiPkFrom = `date#${from.replace(/-/g, "")}`;
+  const gsiPkTo = `date#${to.replace(/-/g, "")}`;
 
   const params: QueryCommandInput = {
-    TableName: process.env.LEADS_TABLE!,
+    TableName: "Leads",
     IndexName: "gsi1",
-    KeyConditionExpression: "gsi1_pk = :gsi1_pk",
-    ExpressionAttributeValues: expressionValues,
-    ...(filterExpression && { FilterExpression: filterExpression }),
-    ...(expressionAttributeNames && { ExpressionAttributeNames: expressionAttributeNames }),
+    KeyConditionExpression: "gsi1_pk BETWEEN :from AND :to",
+    ExpressionAttributeValues: {
+      ":from": { S: gsiPkFrom },
+      ":to": { S: gsiPkTo },
+    },
     Limit: pageSize,
-    ExclusiveStartKey: lastEvaluatedKey,
+    ScanIndexForward: false,
   };
 
-  console.log("DynamoDB Region:", process.env.AWS_REGION);
-  console.log("Query Parameters:", JSON.stringify(params, null, 2));
+  // Filter by campaign (your field is named "campaign")
+  if (campaign && campaign.trim() !== "") {
+    params.FilterExpression = "#campaign = :campaign";
+    params.ExpressionAttributeNames = {
+      "#campaign": "campaign",
+    };
+    params.ExpressionAttributeValues![":campaign"] = { S: campaign };
+  }
+
+  // Pagination
+  if (lastEvaluatedKey) {
+    params.ExclusiveStartKey = lastEvaluatedKey;
+  }
 
   const response = await client.send(new QueryCommand(params));
 
-  const items = response.Items?.map((item) => unmarshall(item)) ?? [];
-
-  console.log(`Returned ${items.length} items, LastEvaluatedKey:`, response.LastEvaluatedKey);
-
-  // Extra debug: log actual params_json values if any items returned
-  if (items.length > 0) {
-    console.log("Sample params_json values:", items.slice(0, 5).map(i => i.params_json));
-  }
-
   return {
-    items,
+    items: response.Items,
     lastEvaluatedKey: response.LastEvaluatedKey,
   };
 }

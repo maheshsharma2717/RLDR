@@ -32,8 +32,17 @@ export async function GET(request: NextRequest) {
   }
 
   //const leads = await getLeads(from, campaign, pageSize, lastEvaluatedKey);
-const leads= await getAllLeadsScan()
-const cleanItems = leads.items?.map(item => unmarshall(item));
+const leads= await getAllLeadsScan(from,to,campaign,pageSize)
+const cleanItems = leads.items?.map(item => unmarshall(item)).sort((a, b) => {
+    // We use Date.parse to convert the ISO strings to milliseconds for comparison
+    const timeA = Date.parse(a.current_disposition_at_iso);
+    const timeB = Date.parse(b.current_disposition_at_iso);
+    
+    // For DESCENDING order (latest disposition first): B - A
+    // Note: Use a fallback to 0 if the field is missing (though it shouldn't be for disposed leads)
+    return (timeB || 0) - (timeA || 0); 
+  });;
+
   return NextResponse.json({
     items: cleanItems,
      lastEvaluatedKey: leads.lastEvaluatedKey,
