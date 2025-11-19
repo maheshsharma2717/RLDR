@@ -91,6 +91,23 @@ export default function Dashboard() {
     fetchLeads(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters]);
+useEffect(() => {
+  const eventSource = new EventSource("/api/leads/stream");
+
+  eventSource.onmessage = (event) => {
+    debugger
+    if (!event.data || event.data === "connected") return;
+
+    const newLead: Lead = JSON.parse(event.data);
+
+    // Add the new lead to the top of list
+    setLeads((prev) => [newLead, ...prev]);
+  };
+
+  return () => {
+    eventSource.close();
+  };
+}, []);
 
   function handleCampaignChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const selected = Array.from(

@@ -144,7 +144,23 @@ export async function POST(req: NextRequest) {
   // -------------------------------
   // 7. FINAL API RESPONSE
   // -------------------------------
+  console.log(globalThis.sseController)
+  if (globalThis.sseController) {
+  console.log('update the lead list started')
+  const payload = {
+    lead_id,
+    lb_lead_id,
+    status: disposition === "Submitted" ? "accepted" : "rejected",
+    campaign: data.campaign,
+    created_at_iso: snapshot.created_at_iso
+  };
 
+  globalThis.sseController.enqueue(
+    new TextEncoder().encode(`data: ${JSON.stringify(payload)}\n\n`)
+  );
+  console.log('update the lead list completed')
+
+}
   console.log("STEP 7: Sending final API response", {
     lead_id,
     lb_lead_id,
